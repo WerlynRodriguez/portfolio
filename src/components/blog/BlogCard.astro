@@ -1,0 +1,302 @@
+---
+import { buildBlogYearPath, formatBlogDate } from '@lib/blog';
+import type { BlogPostSummary } from '@lib/prismic';
+
+interface Props {
+  post: BlogPostSummary;
+  variant: 'featured' | 'compact' | 'grid';
+  isLcp?: boolean;
+}
+
+const { post, variant, isLcp = false } = Astro.props;
+const showExcerpt = variant !== 'compact' && post.excerpt.length > 0;
+const placeholderLabel = `/${post.year} · ${post.uid.length > 28 ? `${post.uid.slice(0, 27)}…` : post.uid}`;
+---
+
+<article
+    class:list={['post-card', 'cad-frame', `post-card--${variant}`]}
+    data-blog-card
+    data-variant={variant}
+>
+    {post.coverImage ? (
+        <img
+            src={post.coverImage.url}
+            alt={post.coverImage.alt}
+            width={post.coverImage.width}
+            height={post.coverImage.height}
+            class="post-media"
+            fetchpriority={isLcp ? 'high' : undefined}
+            loading={isLcp ? undefined : 'lazy'}
+            decoding="async"
+        />
+    ) : (
+        <svg
+            class="post-media post-media--placeholder"
+            viewBox="0 0 640 360"
+            width="640"
+            height="360"
+            aria-hidden="true"
+            data-blog-placeholder
+        >
+            <defs>
+                <pattern
+                    id={`cad-grid-${variant}-${post.uid}`}
+                    width="32"
+                    height="32"
+                    patternUnits="userSpaceOnUse"
+                >
+                    <path
+                        d="M 32 0 L 0 0 0 32"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="0.6"
+                        opacity="0.22"
+                    />
+                </pattern>
+            </defs>
+            <rect width="640" height="360" class="placeholder-bg" />
+            <rect
+                width="640"
+                height="360"
+                fill={`url(#cad-grid-${variant}-${post.uid})`}
+                class="placeholder-grid"
+            />
+            <rect
+                x="24"
+                y="24"
+                width="592"
+                height="312"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1"
+                stroke-dasharray="6 4"
+                opacity="0.4"
+            />
+            <path
+                d="M 320 116 L 320 244 M 256 180 L 384 180"
+                stroke="var(--colors-primary-light)"
+                stroke-width="1.5"
+                opacity="0.65"
+            />
+            <circle
+                cx="320"
+                cy="180"
+                r="38"
+                fill="none"
+                stroke="var(--colors-primary-light)"
+                stroke-width="1.5"
+                opacity="0.55"
+            />
+            <text
+                x="40"
+                y="314"
+                fill="currentColor"
+                font-family="var(--font-mono-console)"
+                font-size="16"
+                letter-spacing="1.2"
+                opacity="0.75"
+            >
+                {placeholderLabel}
+            </text>
+        </svg>
+    )}
+
+    <div class="post-body">
+        <div class="post-meta">
+            <time datetime={post.isoDate}>{formatBlogDate(post.isoDate)}</time>
+            <span class="meta-sep" aria-hidden="true">|</span>
+            <a href={buildBlogYearPath(post.year)} class="post-year">
+                /{post.year}
+            </a>
+        </div>
+
+        <h3 class="post-title">
+            <a href={post.path} class="card-link">
+                <span class="post-title-text">{post.title}</span>
+                <span class="post-chevron" aria-hidden="true">›</span>
+            </a>
+        </h3>
+
+        {showExcerpt && <p class="post-excerpt">{post.excerpt}</p>}
+    </div>
+</article>
+
+<style>
+    .post-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background-color: var(--colors-surface);
+        transition:
+            border-color var(--transition-micro),
+            box-shadow var(--transition-micro);
+    }
+
+    .post-card:has(a.card-link) {
+        position: relative;
+    }
+
+    .post-card a.card-link::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    .post-card:has(a.card-link) a:not(.card-link) {
+        position: relative;
+        z-index: 1;
+    }
+
+    .post-card a.card-link:focus-visible {
+        outline: none;
+    }
+
+    .post-card:has(a.card-link:focus-visible) {
+        outline: 2px solid var(--colors-punctual);
+        outline-offset: 2px;
+    }
+
+    .post-card:has(a.card-link:hover) {
+        border-color: var(--colors-primary-light);
+        box-shadow: var(--shadow-hard-primary);
+    }
+
+    .post-card:has(a.card-link:hover) .post-title-text {
+        color: var(--colors-primary-light);
+    }
+
+    .post-card:has(a.card-link:hover) .post-chevron {
+        transform: translateX(4px);
+        color: var(--colors-primary-light);
+    }
+
+    .post-media {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        border-bottom: 1px solid var(--colors-outline-subtle);
+        background-color: var(--colors-surface-dim);
+        flex-shrink: 0;
+    }
+
+    .post-media--placeholder {
+        color: var(--colors-on-surface-muted);
+    }
+
+    .placeholder-bg {
+        fill: var(--colors-surface-dim);
+    }
+
+    .placeholder-grid {
+        color: var(--colors-outline-subtle);
+    }
+
+    .post-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 20px 22px 22px;
+        flex: 1 1 auto;
+    }
+
+    .post-card--compact .post-body {
+        padding: 14px 16px 16px;
+        gap: 8px;
+    }
+
+    .post-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+        line-height: 1.2;
+    }
+
+    .meta-sep {
+        opacity: 0.6;
+    }
+
+    .post-year {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: 6px;
+        margin-block: -12px;
+        color: var(--colors-primary-light);
+        text-decoration: none;
+    }
+
+    .post-year:hover {
+        text-decoration: underline;
+    }
+
+    .post-title {
+        margin: 0;
+        font-size: var(--font-size-h3);
+        line-height: 1.25;
+    }
+
+    .post-card--featured .post-title {
+        font-size: var(--font-size-h2);
+        line-height: 1.2;
+    }
+
+    .post-card--compact .post-title {
+        font-size: var(--font-size-h4);
+        line-height: 1.3;
+    }
+
+    .card-link {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 6px;
+        color: var(--colors-on-background);
+        text-decoration: none;
+    }
+
+    .post-title-text {
+        transition: color var(--transition-micro);
+    }
+
+    .post-chevron {
+        display: inline-block;
+        color: var(--colors-on-surface-muted);
+        transition:
+            transform var(--transition-micro),
+            color var(--transition-micro);
+    }
+
+    .post-excerpt {
+        margin: 0;
+        font-size: var(--font-size-body-sm);
+        color: var(--colors-on-surface-muted);
+        line-height: 1.55;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .post-card--featured .post-excerpt {
+        -webkit-line-clamp: 3;
+    }
+
+    .post-card--grid .post-excerpt {
+        -webkit-line-clamp: 2;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .post-card,
+        .post-title-text,
+        .post-chevron {
+            transition: none;
+        }
+        .post-card:has(a.card-link:hover) .post-chevron {
+            transform: none;
+        }
+    }
+</style>

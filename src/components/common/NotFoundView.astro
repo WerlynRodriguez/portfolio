@@ -1,0 +1,88 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { type Locale, useTranslations } from '@i18n/utils';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'en' } = Astro.props;
+const t = useTranslations(lang, 'notFound');
+const homeHref = getRelativeLocaleUrl(lang, '');
+---
+
+<section class="not-found cad-frame" aria-labelledby="not-found-title" data-not-found-view>
+    <div class="not-found-graphic" aria-hidden="true">
+        <span class="not-found-digits">404</span>
+        <span class="not-found-code">{t('code')}</span>
+    </div>
+
+    <div class="not-found-copy">
+        <h1 id="not-found-title" class="not-found-title">{t('title')}</h1>
+        <p class="not-found-description">{t('description')}</p>
+    </div>
+
+    <div class="not-found-actions">
+        <a href={homeHref} class="btn-cad">{t('backHome')}</a>
+        <a href="/blog" class="btn-cad btn-secondary">{t('goToBlog')}</a>
+    </div>
+</section>
+
+<style>
+    .not-found {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 36px 28px;
+    }
+
+    .not-found-graphic {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .not-found-digits {
+        font-family: var(--font-mono-display);
+        font-size: var(--font-size-hero);
+        font-weight: var(--font-weight-black);
+        line-height: 1;
+        color: var(--colors-punctual);
+    }
+
+    .not-found-code {
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+        padding: 4px 10px;
+        border: 1px dashed var(--colors-outline-subtle);
+        background-color: var(--colors-surface-dim);
+        letter-spacing: 0.06em;
+    }
+
+    .not-found-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 58ch;
+    }
+
+    .not-found-title {
+        font-size: var(--font-size-h1);
+        margin: 0;
+    }
+
+    .not-found-description {
+        font-size: var(--font-size-body-md);
+        color: var(--colors-on-surface-muted);
+        margin: 0;
+    }
+
+    .not-found-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+</style>

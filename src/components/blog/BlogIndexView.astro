@@ -1,0 +1,321 @@
+---
+import BlogCard from '@components/blog/BlogCard.astro';
+import BlogEmptyState from '@components/blog/BlogEmptyState.astro';
+import SectionHeader from '@components/common/SectionHeader.astro';
+import { buildBlogIndexPath, buildBlogYearPath } from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+import type { BlogListOutcome } from '@lib/prismic';
+
+interface Props {
+  activeYear?: number;
+  availableYears: number[];
+  outcome: BlogListOutcome;
+}
+
+const { activeYear, availableYears, outcome } = Astro.props;
+
+const headerPrefix =
+  activeYear !== undefined
+    ? blogCopy.header.yearPrefix(activeYear)
+    : blogCopy.header.prefix;
+const headerTitle =
+  activeYear !== undefined
+    ? blogCopy.header.yearTitle(activeYear)
+    : blogCopy.header.title;
+const headerSubtitle =
+  activeYear !== undefined
+    ? blogCopy.header.yearSubtitle(activeYear)
+    : blogCopy.header.subtitle;
+
+const buildPageHref = (targetPage: number): string =>
+  activeYear !== undefined
+    ? buildBlogYearPath(activeYear, targetPage)
+    : buildBlogIndexPath(targetPage);
+
+const displayYears = Array.from(
+  new Set(
+    activeYear !== undefined ? [activeYear, ...availableYears] : availableYears,
+  ),
+).sort((a, b) => b - a);
+
+const posts = outcome.status === 'ok' ? outcome.data.posts : [];
+const [featuredPost, ...remainingPosts] = posts;
+const sidebarPosts = remainingPosts.slice(0, 3);
+const archivePosts = remainingPosts.slice(3);
+---
+
+<section class="blog-index" aria-labelledby="blog-heading">
+    <SectionHeader
+        id="blog-heading"
+        level="h1"
+        prefix={headerPrefix}
+        title={headerTitle}
+        subtitle={headerSubtitle}
+    />
+
+    {displayYears.length > 0 && (
+        <nav class="year-filter" aria-label={blogCopy.filters.ariaLabel}>
+            <ul>
+                <li>
+                    <a
+                        href={buildBlogIndexPath()}
+                        class:list={['year-link', { active: activeYear === undefined }]}
+                        aria-current={activeYear === undefined ? 'page' : undefined}
+                    >
+                        {blogCopy.filters.allYears}
+                    </a>
+                </li>
+                {displayYears.map((y) => (
+                    <li>
+                        <a
+                            href={buildBlogYearPath(y)}
+                            class:list={['year-link', { active: activeYear === y }]}
+                            aria-current={activeYear === y ? 'page' : undefined}
+                        >
+                            {y}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    )}
+
+    {outcome.status === 'error' ? (
+        <section class="blog-error cad-frame" aria-live="polite" data-blog-error>
+            <span class="error-code">{blogCopy.error.code}</span>
+            <h2 class="error-title">{blogCopy.error.title}</h2>
+            <p class="error-description">{blogCopy.error.description}</p>
+            <div class="error-actions">
+                <a href={Astro.url.pathname} class="btn-cad">{blogCopy.error.retry}</a>
+                <a href="/" class="btn-cad btn-secondary">{blogCopy.error.backHome}</a>
+            </div>
+        </section>
+    ) : !featuredPost ? (
+        <BlogEmptyState year={activeYear} availableYears={availableYears} />
+    ) : (
+        <>
+            <div
+                class:list={[
+                    'featured-band',
+                    { 'featured-band--single': sidebarPosts.length === 0 },
+                ]}
+            >
+                <div class="featured-column">
+                    <h2 class="column-label">{blogCopy.sections.featured}</h2>
+                    <BlogCard post={featuredPost} variant="featured" isLcp={true} />
+                </div>
+
+                {sidebarPosts.length > 0 && (
+                    <div class="sidebar-column">
+                        <h2 class="column-label">{blogCopy.sections.morePosts}</h2>
+                        <ul class="sidebar-list">
+                            {sidebarPosts.map((post) => (
+                                <li>
+                                    <BlogCard post={post} variant="compact" />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </div>
+
+            {archivePosts.length > 0 && (
+                <div class="archive-band">
+                    <h2 class="column-label">{blogCopy.sections.archive}</h2>
+                    <ul class="archive-grid">
+                        {archivePosts.map((post) => (
+                            <li>
+                                <BlogCard post={post} variant="grid" />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {outcome.data.totalPages > 1 && (
+                <nav class="blog-pagination" aria-label={blogCopy.pagination.ariaLabel}>
+                    {outcome.data.page > 1 ? (
+                        <a href={buildPageHref(outcome.data.page - 1)} class="btn-cad btn-secondary">
+                            ← {blogCopy.pagination.previous}
+                        </a>
+                    ) : (
+                        <span class="pagination-spacer" aria-hidden="true" />
+                    )}
+
+                    <span class="pagination-status">
+                        {blogCopy.pagination.indicator(outcome.data.page, outcome.data.totalPages)}
+                    </span>
+
+                    {outcome.data.page < outcome.data.totalPages ? (
+                        <a href={buildPageHref(outcome.data.page + 1)} class="btn-cad btn-secondary">
+                            {blogCopy.pagination.next} →
+                        </a>
+                    ) : (
+                        <span class="pagination-spacer" aria-hidden="true" />
+                    )}
+                </nav>
+            )}
+        </>
+    )}
+</section>
+
+<style>
+    .blog-index {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .year-filter ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .year-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 14px;
+        border: 1px solid var(--colors-outline-subtle);
+        background-color: var(--colors-surface);
+        color: var(--colors-on-surface-muted);
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-body-sm);
+        text-decoration: none;
+    }
+
+    .year-link:hover {
+        color: var(--colors-on-surface);
+        border-color: var(--colors-outline);
+    }
+
+    .year-link.active {
+        color: var(--colors-primary-light);
+        border-color: var(--colors-primary-light);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .column-label {
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-body-sm);
+        font-weight: var(--font-weight-medium);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--colors-on-surface-muted);
+        margin: 0 0 12px;
+    }
+
+    .featured-band {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .featured-band--single {
+        grid-template-columns: minmax(0, 820px);
+    }
+
+    .featured-column,
+    .sidebar-column,
+    .archive-band {
+        min-width: 0;
+    }
+
+    .sidebar-list,
+    .archive-grid {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .sidebar-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .archive-band {
+        padding-top: 8px;
+        border-top: 1px dashed var(--colors-outline-subtle);
+    }
+
+    .archive-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    @media (max-width: 959px) {
+        .featured-band {
+            grid-template-columns: 1fr;
+        }
+
+        .sidebar-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .archive-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 639px) {
+        .sidebar-list,
+        .archive-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .blog-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-top: 8px;
+    }
+
+    .pagination-status {
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+    }
+
+    .blog-error {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 28px 24px;
+    }
+
+    .error-code {
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-punctual);
+    }
+
+    .error-title {
+        font-size: var(--font-size-h3);
+        margin: 0;
+    }
+
+    .error-description {
+        font-size: var(--font-size-body-sm);
+        color: var(--colors-on-surface-muted);
+        margin: 0;
+    }
+
+    .error-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+</style>

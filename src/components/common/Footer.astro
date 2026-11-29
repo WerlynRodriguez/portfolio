@@ -8,6 +8,9 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const currentYear = new Date().getFullYear();
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/' || pathname === '/es' || pathname === '/es/';
+const toTopHref = isHome ? '#hero' : '#main-content';
 ---
 
 <footer class="site-footer site-container">
@@ -20,7 +23,7 @@ const currentYear = new Date().getFullYear();
 
         <div class="footer-action">
             <a
-                href="#hero"
+                href={toTopHref}
                 class="btn-cad btn-secondary btn-to-top"
                 aria-label={t("footer.backToTopAria")}
             >

@@ -1,0 +1,79 @@
+---
+export const prerender = false;
+
+import { env as runtimeEnv } from 'cloudflare:workers';
+import BlogIndexView from '@components/blog/BlogIndexView.astro';
+import NotFoundView from '@components/common/NotFoundView.astro';
+import { useTranslations } from '@i18n/utils';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { buildBlogYearPath, parsePageParam, parseYearParam } from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+import {
+  getAvailableBlogYears,
+  getBlogPosts,
+  setBlogCacheHeaders,
+} from '@lib/prismic';
+
+const year = parseYearParam(Astro.params.year);
+
+let status: 200 | 404 | 503 = 200;
+let availableYears: number[] = [];
+let outcome: Awaited<ReturnType<typeof getBlogPosts>> | null = null;
+
+if (year === null) {
+  status = 404;
+} else {
+  const page = parsePageParam(Astro.url.searchParams.get('page'));
+  const [postsOutcome, years] = await Promise.all([
+    getBlogPosts({ page, year, runtimeEnv }),
+    getAvailableBlogYears(runtimeEnv),
+  ]);
+
+  outcome = postsOutcome;
+  availableYears = years;
+
+  if (
+    postsOutcome.status === 'ok' &&
+    postsOutcome.data.totalPages > 0 &&
+    page > postsOutcome.data.totalPages
+  ) {
+    return Astro.redirect(
+      buildBlogYearPath(year, postsOutcome.data.totalPages),
+      302,
+    );
+  }
+
+  status = postsOutcome.status === 'ok' ? 200 : 503;
+}
+
+Astro.response.status = status;
+setBlogCacheHeaders(Astro.response.headers, status);
+
+const notFoundT = useTranslations('en', 'notFound');
+const isEmptyYear =
+  status === 200 && outcome?.status === 'ok' && outcome.data.posts.length === 0;
+const pageTitle =
+  year === null ? notFoundT('meta.title') : blogCopy.meta.yearTitle(year);
+const pageDescription =
+  year === null
+    ? notFoundT('meta.description')
+    : blogCopy.meta.yearDescription(year);
+---
+
+<BaseLayout
+    lang="en"
+    title={pageTitle}
+    description={pageDescription}
+    noindex={status !== 200 || isEmptyYear}
+    includeAlternates={false}
+>
+    {year === null || outcome === null ? (
+        <NotFoundView lang="en" />
+    ) : (
+        <BlogIndexView
+            activeYear={year}
+            availableYears={availableYears}
+            outcome={outcome}
+        />
+    )}
+</BaseLayout>

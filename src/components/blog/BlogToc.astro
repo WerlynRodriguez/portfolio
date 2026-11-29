@@ -1,0 +1,158 @@
+---
+import BlogTocList from '@components/blog/BlogTocList.astro';
+import { type BlogHeading, groupBlogHeadings } from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+
+interface Props {
+  headings: BlogHeading[];
+  mode: 'mobile' | 'desktop';
+}
+
+const { headings, mode } = Astro.props;
+const shouldRender = headings.length >= 2;
+const groups = shouldRender ? groupBlogHeadings(headings) : [];
+---
+
+{shouldRender && mode === 'mobile' && (
+    <details class="toc-mobile cad-frame" data-blog-toc="mobile">
+        <summary class="toc-summary">{blogCopy.toc.label}</summary>
+        <div class="toc-mobile-body">
+            <BlogTocList groups={groups} mode="mobile" />
+        </div>
+    </details>
+)}
+
+{shouldRender && mode === 'desktop' && (
+    <aside
+        class="toc-desktop cad-frame"
+        aria-labelledby="toc-desktop-title"
+        data-blog-toc="desktop"
+    >
+        <p id="toc-desktop-title" class="toc-heading">{blogCopy.toc.label}</p>
+        <BlogTocList groups={groups} mode="desktop" />
+    </aside>
+)}
+
+<script>
+    import '@scripts/blogToc';
+</script>
+
+<style>
+    .toc-mobile {
+        padding: 0;
+        background-color: var(--colors-surface);
+    }
+
+    .toc-summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 12px 16px;
+        cursor: pointer;
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-body-sm);
+        font-weight: var(--font-weight-semibold);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--colors-on-surface);
+    }
+
+    .toc-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .toc-summary::before {
+        content: '';
+        inline-size: 1em;
+        block-size: 1em;
+        flex-shrink: 0;
+        background-color: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+            no-repeat center / contain;
+        rotate: -90deg;
+    }
+
+    .toc-mobile[open] > .toc-summary::before {
+        rotate: 0deg;
+    }
+
+    .toc-mobile[open] > .toc-summary {
+        border-bottom: 1px dashed var(--colors-outline-subtle);
+    }
+
+    .toc-mobile::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        contain: layout;
+    }
+
+    .toc-mobile:not([open])::details-content {
+        block-size: 0;
+    }
+
+    .toc-mobile-body {
+        padding: 12px 16px 16px;
+    }
+
+    .toc-mobile :global(.toc-link) {
+        min-height: 44px;
+        align-items: center;
+    }
+
+    .toc-mobile :global(.toc-toggle) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .toc-desktop {
+        padding: 18px 20px;
+        background-color: var(--colors-surface);
+        position: sticky;
+        top: 104px;
+        max-height: calc(100dvh - 128px);
+        overflow-y: auto;
+    }
+
+    .toc-desktop :global(.toc-nav) {
+        scroll-target-group: auto;
+    }
+
+    .toc-heading {
+        margin: 0 0 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed var(--colors-outline-subtle);
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        font-weight: var(--font-weight-semibold);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--colors-primary-light);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .toc-summary::before {
+            transition: rotate 0.2s ease-out;
+        }
+
+        .toc-mobile::details-content {
+            transition:
+                block-size 0.25s ease-in-out,
+                content-visibility 0.25s ease-in-out;
+            transition-behavior: allow-discrete;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .toc-mobile {
+            display: none;
+        }
+    }
+
+    @media (max-width: 1023px) {
+        .toc-desktop {
+            display: none;
+        }
+    }
+</style>

@@ -10,14 +10,23 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/' || pathname === '/es' || pathname === '/es/';
+const homePrefix = isHome ? '' : getRelativeLocaleUrl(lang, '');
+const isBlogActive = pathname === '/blog' || pathname.startsWith('/blog/');
 
 const navItems = [
-  { href: '#overview', label: t('nav.overview') },
-  { href: '#experience', label: t('nav.experience') },
-  { href: '#projects', label: t('nav.projects') },
-  { href: '#skills', label: t('nav.skills') },
-  { href: '#academics', label: t('nav.academics') },
-  { href: '#contact', label: t('nav.contact') },
+  { href: `${homePrefix}#overview`, label: t('nav.overview'), isBlog: false },
+  {
+    href: `${homePrefix}#experience`,
+    label: t('nav.experience'),
+    isBlog: false,
+  },
+  { href: `${homePrefix}#projects`, label: t('nav.projects'), isBlog: false },
+  { href: `${homePrefix}#skills`, label: t('nav.skills'), isBlog: false },
+  { href: `${homePrefix}#academics`, label: t('nav.academics'), isBlog: false },
+  { href: `${homePrefix}#contact`, label: t('nav.contact'), isBlog: false },
+  { href: '/blog', label: t('nav.blog'), isBlog: true },
 ];
 ---
 
@@ -44,8 +53,13 @@ const navItems = [
         <ul>
             {navItems.map((item, idx) => (
                 <li>
-                    <a href={item.href} class="nav-link" data-nav-link>
-                        <span class="nav-index" aria-hidden="true">0{idx + 1}</span>
+                    <a
+                        href={item.href}
+                        class:list={["nav-link", { active: item.isBlog && isBlogActive }]}
+                        aria-current={item.isBlog && isBlogActive ? "page" : undefined}
+                        data-nav-link
+                    >
+                        <span class="nav-index" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
                         <span class="nav-text">{item.label}</span>
                         <Icon name="arrow-badge-right" size={16} class="nav-arrow" aria-hidden="true" />
                     </a>
@@ -135,6 +149,10 @@ const navItems = [
     .nav-link:hover,
     .lang-link:hover {
         color: var(--colors-on-background);
+    }
+    .nav-link.active {
+        color: var(--colors-primary-light);
+        font-weight: var(--font-weight-semibold);
     }
     .lang-link.active {
         color: var(--colors-primary-light);

@@ -11,6 +11,7 @@
       "**/*",
       "!dist",
       "!.astro",
+      "!.wrangler",
       "!public",
       "!node_modules",
       "!playwright-report",

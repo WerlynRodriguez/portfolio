@@ -1,0 +1,43 @@
+---
+export const prerender = false;
+
+import { env as runtimeEnv } from 'cloudflare:workers';
+import BlogIndexView from '@components/blog/BlogIndexView.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { buildBlogIndexPath, parsePageParam } from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+import {
+  getAvailableBlogYears,
+  getBlogPosts,
+  setBlogCacheHeaders,
+} from '@lib/prismic';
+
+const page = parsePageParam(Astro.url.searchParams.get('page'));
+
+const [outcome, availableYears] = await Promise.all([
+  getBlogPosts({ page, runtimeEnv }),
+  getAvailableBlogYears(runtimeEnv),
+]);
+
+if (
+  outcome.status === 'ok' &&
+  outcome.data.totalPages > 0 &&
+  page > outcome.data.totalPages
+) {
+  return Astro.redirect(buildBlogIndexPath(outcome.data.totalPages), 302);
+}
+
+const status: 200 | 503 = outcome.status === 'ok' ? 200 : 503;
+Astro.response.status = status;
+setBlogCacheHeaders(Astro.response.headers, status);
+---
+
+<BaseLayout
+    lang="en"
+    title={blogCopy.meta.title}
+    description={blogCopy.meta.description}
+    noindex={status !== 200}
+    includeAlternates={false}
+>
+    <BlogIndexView availableYears={availableYears} outcome={outcome} />
+</BaseLayout>

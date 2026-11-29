@@ -1,0 +1,245 @@
+---
+import BlogToc from '@components/blog/BlogToc.astro';
+import {
+  buildBlogIndexPath,
+  buildBlogYearPath,
+  formatBlogDate,
+} from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+import type { BlogPostDetail } from '@lib/prismic';
+
+interface Props {
+  post: BlogPostDetail;
+}
+
+const { post } = Astro.props;
+const siteUrl = Astro.site ?? new URL('https://werlyn.dev');
+const canonicalUrl = new URL(post.path, siteUrl).href;
+const hasToc = post.headings.length >= 2;
+
+const blogPostingJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.title,
+  description: post.metaDescription,
+  datePublished: post.isoDate,
+  url: canonicalUrl,
+  author: {
+    '@type': 'Person',
+    name: 'Werlyn Rodríguez',
+  },
+  ...(post.coverImage ? { image: post.coverImage.url } : {}),
+};
+---
+
+<div
+    class:list={[
+        'blog-article-layout',
+        { 'blog-article-layout--with-toc': hasToc },
+    ]}
+>
+    <article class="blog-article">
+        <nav class="breadcrumb" aria-label={blogCopy.article.breadcrumbAria}>
+            <ol>
+                <li>
+                    <a href={buildBlogIndexPath()}>{blogCopy.article.blogCrumb}</a>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li>
+                    <a href={buildBlogYearPath(post.year)}>{post.year}</a>
+                </li>
+            </ol>
+        </nav>
+
+        <header class="article-header separator-dashed">
+            <h1 class="article-title">{post.title}</h1>
+
+            <div class="article-meta">
+                <span>
+                    {blogCopy.article.publishedLabel}{' '}
+                    <time datetime={post.isoDate}>{formatBlogDate(post.isoDate)}</time>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{blogCopy.article.readingTime(post.readingTimeMinutes)}</span>
+            </div>
+
+            {post.excerpt && <p class="article-excerpt">{post.excerpt}</p>}
+        </header>
+
+        {post.coverImage && (
+            <figure class="article-cover cad-frame">
+                <img
+                    src={post.coverImage.url}
+                    alt={post.coverImage.alt}
+                    width={post.coverImage.width}
+                    height={post.coverImage.height}
+                    fetchpriority="high"
+                    decoding="async"
+                />
+            </figure>
+        )}
+
+        {hasToc && <BlogToc headings={post.headings} mode="mobile" />}
+
+        <div class="blog-prose" set:html={post.bodyHtml} />
+
+        <footer class="article-footer">
+            <a href={buildBlogIndexPath()} class="btn-cad btn-secondary">
+                ← {blogCopy.article.backToBlog}
+            </a>
+        </footer>
+    </article>
+
+    {hasToc && <BlogToc headings={post.headings} mode="desktop" />}
+</div>
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(blogPostingJsonLd)} />
+
+<style>
+    .blog-article-layout {
+        display: block;
+    }
+
+    @media (min-width: 1024px) {
+        .blog-article-layout--with-toc {
+            display: grid;
+            grid-template-columns: minmax(0, 74ch) minmax(220px, 280px);
+            gap: 40px;
+            align-items: start;
+            justify-content: space-between;
+        }
+    }
+
+    .blog-article {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        max-width: 74ch;
+        min-width: 0;
+    }
+
+    .breadcrumb ol {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+    }
+
+    .breadcrumb a {
+        color: var(--colors-primary-light);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: 4px;
+    }
+
+    .article-header {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-bottom: 20px;
+    }
+
+    .article-title {
+        font-size: var(--font-size-h1);
+        line-height: 1.15;
+        margin: 0;
+    }
+
+    .article-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+    }
+
+    .article-excerpt {
+        font-size: var(--font-size-body-md);
+        color: var(--colors-on-surface-muted);
+        margin: 0;
+    }
+
+    .article-cover {
+        padding: 8px;
+    }
+
+    .article-cover img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .blog-prose {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        font-size: var(--font-size-body-md);
+        line-height: 1.7;
+        color: var(--colors-on-background);
+    }
+
+    .blog-prose :global(:is(h2, h3)[id]) {
+        scroll-margin-top: 104px;
+    }
+
+    .blog-prose :global(:is(h2, h3)[tabindex='-1']:focus:not(:focus-visible)) {
+        outline: none;
+    }
+
+    .blog-prose :global(h2),
+    .blog-prose :global(h3),
+    .blog-prose :global(h4) {
+        margin-top: 12px;
+    }
+
+    .blog-prose :global(ul),
+    .blog-prose :global(ol) {
+        padding-left: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .blog-prose :global(a) {
+        color: var(--colors-primary-light);
+    }
+
+    .blog-prose :global(pre) {
+        padding: 16px;
+        border: 1px solid var(--colors-outline-subtle);
+        background-color: var(--colors-surface);
+        overflow-x: auto;
+        font-size: var(--font-size-body-sm);
+    }
+
+    .blog-prose :global(img) {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .blog-prose :global(figure.blog-figure) {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+    }
+
+    .blog-prose :global(figcaption) {
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+    }
+
+    .article-footer {
+        padding-top: 16px;
+        border-top: 1px solid var(--colors-outline-subtle);
+    }
+</style>

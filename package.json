@@ -20,20 +20,24 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "astro": "^7.3.7",
+    "@astrojs/cloudflare": "^14.4.9",
+    "@prismicio/client": "^7.23.1",
+    "astro": "^7.4.13",
     "astro-icon": "^1.2.0",
     "sharp": "^0.35.5"
   },
   "allowScripts": {
     "esbuild": true,
-    "sharp": true
+    "sharp": true,
+    "workerd": true
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "^4.13.0",
     "@biomejs/biome": "^2.5.15",
     "@playwright/test": "^1.64.0",
     "typescript": "^5.9.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "wrangler": "^4.169.0"
   }
 }

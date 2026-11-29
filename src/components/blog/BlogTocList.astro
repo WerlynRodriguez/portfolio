@@ -1,0 +1,265 @@
+---
+import type { BlogTocGroup } from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+
+interface Props {
+  groups: BlogTocGroup[];
+  mode: 'mobile' | 'desktop';
+}
+
+const { groups, mode } = Astro.props;
+---
+
+<nav class="toc-nav" aria-label={blogCopy.toc.ariaLabel}>
+    <ol class="toc-list">
+        {groups.map((group, groupIdx) => {
+            const hasChildren = group.children.length > 0;
+            const isInitiallyExpanded = groupIdx === 0 && hasChildren;
+            const isFirstLink = groupIdx === 0;
+            const sublistId = `toc-sublist-${mode}-${group.heading.id}`;
+
+            return (
+                <li
+                    class="toc-group"
+                    data-toc-group={group.heading.id}
+                    data-expanded={
+                        hasChildren
+                            ? isInitiallyExpanded
+                                ? 'true'
+                                : 'false'
+                            : undefined
+                    }
+                    data-has-active-child="false"
+                >
+                    <div class="toc-group-row">
+                        <a
+                            href={`#${group.heading.id}`}
+                            class:list={[
+                                'toc-link',
+                                'toc-link--parent',
+                                { 'target-current': isFirstLink },
+                            ]}
+                            data-toc-link={group.heading.id}
+                            data-toc-parent-link={hasChildren ? '' : undefined}
+                            aria-current={isFirstLink ? 'true' : 'false'}
+                        >
+                            <span class="toc-cursor" aria-hidden="true">█</span>
+                            <span class="toc-label">{group.heading.text}</span>
+                        </a>
+
+                        {hasChildren && (
+                            <button
+                                type="button"
+                                class="toc-toggle"
+                                data-toc-toggle
+                                aria-expanded={isInitiallyExpanded ? 'true' : 'false'}
+                                aria-controls={sublistId}
+                                aria-label={`Toggle ${group.heading.text} subsections`}
+                            />
+                        )}
+                    </div>
+
+                    {hasChildren && (
+                        <div
+                            id={sublistId}
+                            class="toc-sublist-wrap"
+                            data-toc-sublist
+                        >
+                            <ol class="toc-sublist">
+                                {group.children.map((child) => (
+                                    <li class="toc-item--sub">
+                                        <a
+                                            href={`#${child.id}`}
+                                            class="toc-link toc-link--child"
+                                            data-toc-link={child.id}
+                                            aria-current="false"
+                                        >
+                                            <span class="toc-cursor" aria-hidden="true">█</span>
+                                            <span class="toc-label">{child.text}</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
+                    )}
+                </li>
+            );
+        })}
+    </ol>
+</nav>
+
+<style>
+    .toc-list,
+    .toc-sublist {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .toc-sublist-wrap {
+        display: grid;
+        grid-template-rows: 1fr;
+        visibility: visible;
+    }
+
+    .toc-sublist-wrap > .toc-sublist {
+        overflow: hidden;
+        min-height: 0;
+        padding-top: 4px;
+        margin-left: 6px;
+        padding-left: 10px;
+        border-left: 1px dashed var(--colors-outline-subtle);
+    }
+
+    :global(html.js) .toc-group[data-expanded='false'] > .toc-sublist-wrap {
+        grid-template-rows: 0fr;
+        visibility: hidden;
+    }
+
+    .toc-group-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .toc-link {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-family: var(--font-mono-body);
+        font-size: var(--font-size-caption);
+        line-height: 1.45;
+        color: var(--colors-on-surface-muted);
+        text-decoration: none;
+        padding-block: 4px;
+        transition: color var(--transition-micro);
+    }
+
+    .toc-label {
+        overflow-wrap: anywhere;
+    }
+
+    .toc-cursor {
+        display: inline-block;
+        width: 1ch;
+        flex-shrink: 0;
+        color: var(--colors-punctual);
+        font-size: 0.85em;
+        line-height: 1;
+        visibility: hidden;
+        opacity: 0;
+    }
+
+    .toc-link:hover,
+    .toc-link:focus-visible {
+        color: var(--colors-on-background);
+    }
+
+    .toc-group[data-has-active-child='true']
+        > .toc-group-row
+        > .toc-link--parent {
+        color: var(--colors-primary-light);
+        font-weight: var(--font-weight-medium);
+    }
+
+    /* Single source of truth: JS-managed state when JS is active, native :target-current when JS is off */
+    :global(html.js) .toc-link:is(.target-current, [aria-current='true']),
+    :global(html:not(.js)) .toc-link:target-current {
+        color: var(--colors-on-background);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    :global(html.js) .toc-link:is(.target-current, [aria-current='true']) .toc-cursor,
+    :global(html:not(.js)) .toc-link:target-current .toc-cursor {
+        visibility: visible;
+        opacity: 1;
+        animation: toc-terminal-blink 1s step-end infinite;
+    }
+
+    @keyframes toc-terminal-blink {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0;
+        }
+    }
+
+    .toc-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--colors-on-surface-muted);
+        cursor: pointer;
+        transition:
+            color var(--transition-micro),
+            border-color var(--transition-micro);
+    }
+
+    .toc-toggle::before {
+        content: '';
+        inline-size: 14px;
+        block-size: 14px;
+        background-color: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+            no-repeat center / contain;
+        rotate: -90deg;
+    }
+
+    .toc-toggle[aria-expanded='true']::before {
+        rotate: 0deg;
+    }
+
+    .toc-toggle:hover,
+    .toc-toggle:focus-visible {
+        color: var(--colors-primary-light);
+        border-color: var(--colors-outline-subtle);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .toc-toggle::before {
+            transition: rotate 0.18s ease-out;
+        }
+
+        :global(html.js) .toc-sublist-wrap {
+            transition:
+                grid-template-rows 180ms ease-out,
+                visibility 0s linear 0s;
+        }
+
+        :global(html.js) .toc-group[data-expanded='false'] > .toc-sublist-wrap {
+            transition:
+                grid-template-rows 180ms ease-out,
+                visibility 0s linear 180ms;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .toc-cursor {
+            animation: none !important;
+        }
+    }
+
+    /* Zero-JS fallback: keep all subsections expanded and hide toggle buttons */
+    :global(html:not(.js)) .toc-sublist-wrap {
+        grid-template-rows: 1fr !important;
+        visibility: visible !important;
+    }
+
+    :global(html:not(.js)) .toc-toggle {
+        display: none;
+    }
+</style>

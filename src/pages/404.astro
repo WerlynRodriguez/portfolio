@@ -1,0 +1,19 @@
+---
+export const prerender = true;
+
+import NotFoundView from '@components/common/NotFoundView.astro';
+import { useTranslations } from '@i18n/utils';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+const t = useTranslations('en', 'notFound');
+---
+
+<BaseLayout
+    lang="en"
+    title={t('meta.title')}
+    description={t('meta.description')}
+    noindex={true}
+    includeAlternates={false}
+>
+    <NotFoundView lang="en" />
+</BaseLayout>

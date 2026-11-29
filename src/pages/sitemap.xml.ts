@@ -20,6 +20,11 @@ export const GET: APIRoute = () => {
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  <url>
+    <loc>https://werlyn.dev/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>`.trim();
 
   return new Response(sitemapXml, {

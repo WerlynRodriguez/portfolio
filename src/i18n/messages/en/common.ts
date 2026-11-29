@@ -11,6 +11,7 @@ export default {
   'nav.skills': 'Skills',
   'nav.academics': 'Academics',
   'nav.contact': 'Contact',
+  'nav.blog': 'Blog',
   'nav.menuLabel': 'MENU',
   'nav.menuOpenAria': 'Open navigation menu',
   'nav.menuCloseAria': 'Close navigation menu',

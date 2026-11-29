@@ -1,0 +1,142 @@
+---
+import { buildBlogIndexPath, buildBlogYearPath } from '@lib/blog';
+import { blogCopy } from '@lib/blogCopy';
+
+interface Props {
+  year?: number;
+  availableYears: number[];
+}
+
+const { year, availableYears } = Astro.props;
+const codeLabel =
+  year !== undefined
+    ? blogCopy.empty.yearCode(year)
+    : blogCopy.empty.globalCode;
+const headingText =
+  year !== undefined
+    ? blogCopy.empty.yearTitle(year)
+    : blogCopy.empty.globalTitle;
+const descriptionText =
+  year !== undefined
+    ? blogCopy.empty.yearDescription(year)
+    : blogCopy.empty.globalDescription;
+---
+
+<section class="blog-empty-state cad-frame" aria-labelledby="blog-empty-heading" data-blog-empty-state>
+    <div class="empty-illustration" aria-hidden="true">
+        <svg viewBox="0 0 120 72" width="120" height="72" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="8" width="108" height="56" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" />
+            <line x1="6" y1="22" x2="114" y2="22" stroke="currentColor" stroke-width="1" opacity="0.5" />
+            <circle cx="15" cy="15" r="2" fill="currentColor" />
+            <circle cx="23" cy="15" r="2" fill="currentColor" opacity="0.5" />
+            <circle cx="31" cy="15" r="2" fill="currentColor" opacity="0.3" />
+            <path d="M48 35 L72 55 M72 35 L48 55" stroke="var(--colors-punctual)" stroke-width="2" stroke-linecap="square" />
+        </svg>
+        <span class="empty-code">{codeLabel}</span>
+    </div>
+
+    <div class="empty-copy">
+        <h2 id="blog-empty-heading" class="empty-title">{headingText}</h2>
+        <p class="empty-description">{descriptionText}</p>
+    </div>
+
+    <div class="empty-actions">
+        <a href={buildBlogIndexPath()} class="btn-cad">
+            {blogCopy.empty.backToAll}
+        </a>
+
+        {availableYears.length > 0 && (
+            <div class="empty-years" aria-label={blogCopy.empty.availableYearsHeading}>
+                <span class="empty-years-label">{blogCopy.empty.availableYearsHeading}:</span>
+                <ul class="empty-years-list">
+                    {availableYears.map((y) => (
+                        <li>
+                            <a href={buildBlogYearPath(y)} class="btn-cad btn-secondary year-chip">
+                                {y}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )}
+    </div>
+</section>
+
+<style>
+    .blog-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 32px 24px;
+    }
+
+    .empty-illustration {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        color: var(--colors-on-surface-muted);
+    }
+
+    .empty-code {
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-punctual);
+        letter-spacing: 0.06em;
+        padding: 4px 10px;
+        border: 1px dashed var(--colors-outline-subtle);
+        background-color: var(--colors-surface-dim);
+    }
+
+    .empty-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 60ch;
+    }
+
+    .empty-title {
+        font-size: var(--font-size-h3);
+        margin: 0;
+    }
+
+    .empty-description {
+        font-size: var(--font-size-body-sm);
+        color: var(--colors-on-surface-muted);
+        margin: 0;
+    }
+
+    .empty-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .empty-years {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .empty-years-label {
+        font-family: var(--font-mono-console);
+        font-size: var(--font-size-caption);
+        color: var(--colors-on-surface-muted);
+    }
+
+    .empty-years-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .year-chip {
+        padding: 8px 14px;
+    }
+</style>

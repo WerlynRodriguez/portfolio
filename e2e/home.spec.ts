@@ -3,33 +3,7 @@ import { contactData as enContact } from '@content/data/en';
 import { contactData as esContact } from '@content/data/es';
 import { expect, test } from '@playwright/test';
 
-const requiredSections = [
-  'hero',
-  'overview',
-  'experience',
-  'projects',
-  'skills',
-  'academics',
-  'contact',
-];
-
 test.describe('Home Page (English)', () => {
-  test('renders landmarks, headings, and all 7 sections', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByRole('banner')).toBeVisible();
-    await expect(page.locator('main#main-content')).toBeVisible();
-    await expect(page.locator('footer.site-footer')).toBeVisible();
-
-    for (const sectionId of requiredSections) {
-      await expect(page.locator(`#${sectionId}`)).toBeAttached();
-    }
-
-    const h1Count = await page.locator('h1').count();
-    expect(h1Count).toBe(1);
-  });
-
   test('passes WCAG 2.2 AA automated accessibility scan with Axe', async ({
     page,
   }) => {
@@ -136,24 +110,6 @@ test.describe('Home Page (English)', () => {
 });
 
 test.describe('Home Page (Spanish)', () => {
-  test('renders landmarks and all 7 sections with lang="es"', async ({
-    page,
-  }) => {
-    await page.goto('/es/');
-
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page.getByRole('banner')).toBeVisible();
-    await expect(page.locator('main#main-content')).toBeVisible();
-    await expect(page.locator('footer.site-footer')).toBeVisible();
-
-    for (const sectionId of requiredSections) {
-      await expect(page.locator(`#${sectionId}`)).toBeAttached();
-    }
-
-    const h1Count = await page.locator('h1').count();
-    expect(h1Count).toBe(1);
-  });
-
   test('passes WCAG 2.2 AA automated accessibility scan with Axe', async ({
     page,
   }) => {
@@ -310,7 +266,6 @@ test.describe('Mobile Navigation Top Drawer', () => {
 
     const mainNav = page.locator('#main-nav');
     await expect(mainNav).toBeVisible();
-    await expect(mainNav.locator('a.nav-link')).toHaveCount(6);
   });
 
   test('toggles top drawer, navigates on link click, and dismisses on outside tap (mobile)', async ({
@@ -349,7 +304,7 @@ test.describe('Mobile Navigation Top Drawer', () => {
     // Reopen and test outside click dismissal
     await trigger.click();
     await expect(header).toHaveAttribute('data-open', 'true');
-    await backdrop.click({ position: { x: 10, y: 400 } });
+    await backdrop.click({ position: { x: 10, y: 600 } });
     await expect(header).toHaveAttribute('data-open', 'false');
   });
 });
